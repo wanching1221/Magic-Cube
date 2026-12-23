@@ -1,0 +1,16 @@
+{
+  "name": "手帳俄羅斯方塊",
+  "short_name": "手帳方塊",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f8f3ec",
+  "theme_color": "#f8f3ec",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
