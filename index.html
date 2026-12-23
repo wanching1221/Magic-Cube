@@ -430,7 +430,6 @@
       let gameState = 'ready'; // ready | playing | paused | gameover
       let soundOn = true;
       let flashRows = [];
-      let flashTimer = 0;
       let audioCtx = null;
 
       bestEl.textContent = best;
@@ -441,11 +440,32 @@
           const AC = window.AudioContext || window.webkitAudioContext;
           if (AC) audioCtx = new AC();
         }
-        if (audioCtx && audioCtx.state === 'suspended') {
-          audioCtx.resume();
+        if (audioCtx) {
+          if (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted') {
+            audioCtx.resume().catch(() => {});
+          }
+          // iOS Safari 強制解鎖音效的小技巧
+          try {
+            const buffer = audioCtx.createBuffer(1, 1, 22050);
+            const source = audioCtx.createBufferSource();
+            source.buffer = buffer;
+            source.connect(audioCtx.destination);
+            source.start(0);
+          } catch (e) {}
         }
         return audioCtx;
       }
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && soundOn && audioCtx && audioCtx.state !== 'running') {
+          audioCtx.resume().catch(() => {});
+        }
+      });
+
+      // 使用者首次觸控螢幕時先嘗試解鎖音訊
+      document.addEventListener('touchstart', () => {
+        if (soundOn) ensureAudio();
+      }, { passive: true });
 
       function playTone(freq, duration = 0.06, type = 'sine', gainVal = 0.08) {
         const ac = ensureAudio();
@@ -604,7 +624,6 @@
         }
         if (full.length > 0) {
           flashRows = full;
-          flashTimer = 140;
           playClearSound(full.length);
 
           const points = [0, 100, 300, 500, 800];
@@ -787,6 +806,7 @@
           overlay.classList.remove('hidden');
           pauseBtn.textContent = '▶ 繼續';
         } else if (gameState === 'paused') {
+          ensureAudio();
           gameState = 'playing';
           overlay.classList.add('hidden');
           pauseBtn.textContent = '⏸ 暫停';
@@ -810,6 +830,10 @@
       soundBtn.onclick = () => {
         soundOn = !soundOn;
         soundBtn.textContent = soundOn ? '🔊 音效' : '🔇 靜音';
+        if (soundOn) {
+          ensureAudio();
+          playTone(523, 0.08, 'triangle', 0.08);
+        }
       };
 
       // 觸控按鈕綁定
